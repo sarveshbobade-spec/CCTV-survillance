@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusGuard | Intelligent Video Analytics</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: #F6F5F0; color: #1F2924; min-height: 100vh; }
+    header { background: #FFFFFF; border-bottom: 1px solid #E2DDD4; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; position: sticky; top: 0; z-index: 10; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #2C4A3E, #3E6656); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; }
+    .nav { display: flex; gap: 6px; background: #EFECE6; padding: 5px; border-radius: 14px; }
+    .nav button { border: none; background: transparent; padding: 8px 16px; border-radius: 10px; font-weight: 600; font-size: 13px; color: #4B5550; cursor: pointer; transition: 0.2s; }
+    .nav button.active { background: #2C4A3E; color: #FFFFFF; box-shadow: 0 3px 10px rgba(44,74,62,0.2); }
+    .badge { padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge-normal { background: #E6F2EC; color: #2E6F54; border: 1px solid #BFE0D0; }
+    .badge-crowd { background: #FDF3E7; color: #C87D32; border: 1px solid #F2D5B3; }
+    .badge-alert { background: #FBECEB; color: #B84A4A; border: 1px solid #EBC0BD; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 24px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
+    .card { background: #FFFFFF; border: 1px solid #E5E1D8; border-radius: 16px; padding: 18px; box-shadow: 0 4px 16px rgba(31,41,36,0.04); }
+    .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #6B7570; letter-spacing: 0.5px; }
+    .kpi-val { font-size: 28px; font-weight: 800; margin-top: 6px; color: #1F2924; }
+    .kpi-sub { font-size: 12px; color: #7C8580; margin-top: 4px; }
+    .main-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    .video-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .btn { border: none; padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .btn-primary { background: #2C4A3E; color: #fff; }
+    .btn-soft { background: #EFECE6; color: #262928; }
+    .btn-danger { background: #FBECEB; color: #B84A4A; }
+    .video-wrap { position: relative; background: #1C2420; border-radius: 14px; overflow: hidden; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; }
+    #processedImg { width: 100%; height: 100%; object-fit: cover; display: none; }
+    .placeholder-msg { color: #B7C4BD; font-size: 14px; text-align: center; padding: 20px; }
+    .slider-bar { margin-top: 14px; padding-top: 12px; border-top: 1px solid #E5E1D8; display: flex; align-items: center; gap: 14px; font-size: 13px; font-weight: 600; }
+    .slider-bar input { flex: 1; accent-color: #2C4A3E; }
+    .snap-box { background: #F6F5F0; border: 1px dashed #CFC9BC; border-radius: 12px; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-top: 8px; margin-bottom: 16px; }
+    .snap-box img { width: 100%; height: 100%; object-fit: cover; display: none; }
+    .log-item { padding: 10px 12px; border-radius: 10px; background: #FBECEB; border: 1px solid #F3D1CE; display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .swarm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .hidden { display: none !important; }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .main-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="logo">CG</div>
+      <div>
+        <div style="font-weight:800; font-size:17px;">CampusGuard Analytics</div>
+        <div style="font-size:12px; color:#6B7570;">Detect • Track • Alert &nbsp;|&nbsp; Campus Surveillance Control Room</div>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="active" onclick="showTab('live', this)">Live Monitor</button>
+      <button onclick="showTab('swarm', this)">4-Cam Swarm</button>
+      <button onclick="showTab('logs', this)">Incident Logs</button>
+    </div>
+    <div id="statusBadge" class="badge badge-normal">● NORMAL • CAMPUS CLEAR</div>
+  </header>
+
+  <div class="container">
+    <div class="kpi-grid">
+      <div class="card" style="border-top: 4px solid #4A6B7C;">
+        <div class="kpi-label">Edge Stream Speed</div>
+        <div id="kpiFps" class="kpi-val">0.0 FPS</div>
+        <div class="kpi-sub">Real-time AI inference</div>
+      </div>
+      <div class="card" style="border-top: 4px solid #C87D32;">
+        <div class="kpi-label">Crowd Monitoring</div>
+        <div id="kpiPeople" class="kpi-val">0 People</div>
+        <div class="kpi-sub">Active occupancy count</div>
+      </div>
+      <div class="card" style="border-top: 4px solid #B84A4A;">
+        <div class="kpi-label">Instant Alerts</div>
+        <div id="kpiAlerts" class="kpi-val" style="color:#B84A4A;">0</div>
+        <div class="kpi-sub">Recorded security breaches</div>
+      </div>
+      <div class="card" style="border-top: 4px solid #3D7A5E;">
+        <div class="kpi-label">Perimeter Status</div>
+        <div id="kpiStatus" class="kpi-val" style="color:#3D7A5E;">NORMAL</div>
+        <div class="kpi-sub">Restricted zone state</div>
+      </div>
+    </div>
+
+    <!-- TAB 1: LIVE MONITOR -->
+    <div id="tab-live" class="main-grid">
+      <div class="card">
+        <div class="video-header">
+          <span style="font-weight:700; font-size:14px;">CAM-01 • Main Campus Gate</span>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-primary" id="camBtn" onclick="toggleCamera()">▶ Start Live Camera</button>
+            <button class="btn btn-soft" id="nightBtn" onclick="toggleNight()">🌙 Low-Light: OFF</button>
+            <button class="btn btn-danger" onclick="clearLogs()">Reset Alerts</button>
+          </div>
+        </div>
+        <div class="video-wrap">
+          <video id="rawVideo" autoplay playsinline style="display:none;"></video>
+          <canvas id="captureCanvas" style="display:none;"></canvas>
+          <img id="processedImg" alt="Live AI Feed" />
+          <div id="camPlaceholder" class="placeholder-msg">Click <strong>▶ Start Live Camera</strong> above to activate real-time campus detection.</div>
+        </div>
+        <div class="slider-bar">
+          <span>Restricted Zone Boundary: <strong id="zoneVal">50%</strong></span>
+          <input type="range" min="20" max="80" value="50" oninput="updateZone(this.value)" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700; font-size:14px;">Latest Alert Evidence</div>
+        <div class="snap-box">
+          <img id="latestSnap" alt="Alert Snapshot" />
+          <span id="noSnap" style="font-size:12px; color:#6B7570; text-align:center; padding:12px;">Step into the shaded Restricted Zone to capture an alert snapshot.</span>
+        </div>
+        <div style="font-weight:700; font-size:14px; margin-bottom:8px;">Recent Security Events</div>
+        <div id="miniLogs" style="max-height:190px; overflow-y:auto;">
+          <div style="font-size:12px; color:#6B7570; padding:10px; background:#F6F5F0; border-radius:10px;">No breaches detected yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: 4-CAM SWARM -->
+    <div id="tab-swarm" class="swarm-grid hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:8px;"><span>NODE 01 • Main Gate (Live)</span><span style="color:#3D7A5E;">● ONLINE</span></div>
+        <div class="video-wrap"><img id="swarmImg1" style="width:100%; height:100%; object-fit:cover;" /></div>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:8px;"><span>NODE 02 • Hostel Corridor</span><span id="node2St" style="color:#3D7A5E;">● STANDBY</span></div>
+        <div class="video-wrap"><div class="placeholder-msg">Edge Node Synced • Ready for Swarm Handoff</div></div>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:8px;"><span>NODE 03 • Lab Block Entry</span><span style="color:#3D7A5E;">● STANDBY</span></div>
+        <div class="video-wrap"><div class="placeholder-msg">Low-Bandwidth Edge Analytics Active</div></div>
+      </div>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:8px;"><span>NODE 04 • Campus Parking</span><span style="color:#3D7A5E;">● STANDBY</span></div>
+        <div class="video-wrap"><div class="placeholder-msg">Perimeter & Vehicle Monitoring Active</div></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: FULL INCIDENT LOGS -->
+    <div id="tab-logs" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="font-size:16px;">Control Room Incident History</h3>
+        <button class="btn btn-primary" onclick="clearLogs()">Clear History</button>
+      </div>
+      <div id="fullLogs" style="font-size:13px; color:#4B5550;">No incidents logged yet.</div>
+    </div>
+  </div>
+
+  <script>
+    let streaming = false, nightOn = false, streamObj = null;
+function showTab(name, btn) {
+  ['live', 'swarm', 'logs'].forEach(t => document.getElementById('tab-' + t).classList.add('hidden'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+async function toggleCamera() {
+  const btn = document.getElementById('camBtn'), video = document.getElementById('rawVideo');
+  if (!streaming) {
+    streamObj = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 }, audio: false });
+    video.srcObject = streamObj; streaming = true; btn.innerText = '⏹ Stop Camera';
+    document.getElementById('camPlaceholder').style.display = 'none';
+    document.getElementById('processedImg').style.display = 'block';
+    sendFramesLoop();
+  } else {
+    streaming = false; if (streamObj) streamObj.getTracks().forEach(t => t.stop());
+    btn.innerText = '▶ Start Live Camera';
+    document.getElementById('processedImg').style.display = 'none';
+    document.getElementById('camPlaceholder').style.display = 'block';
+  }
+}
+async function sendFramesLoop() {
+  const video = document.getElementById('rawVideo'), canvas = document.getElementById('captureCanvas'), ctx = canvas.getContext('2d');
+  while (streaming) {
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+      canvas.width = 640; canvas.height = 360; ctx.drawImage(video, 0, 0, 640, 360);
+      const res = await fetch('/process_browser_frame', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: canvas.toDataURL('image/jpeg', 0.75) }) });
+      const data = await res.json();
+      if (data.image) { document.getElementById('processedImg').src = data.image; document.getElementById('swarmImg1').src = data.image; }
+    }
+    await new Promise(r => setTimeout(r, 80));
+  }
+}
+function updateZone(v) { document.getElementById('zoneVal').innerText = v + '%'; fetch('/config?zone=' + v, { method: 'POST' }); }
+function toggleNight() { nightOn = !nightOn; document.getElementById('nightBtn').innerText = nightOn ? '🌙 Low-Light: ON' : '🌙 Low-Light: OFF'; fetch('/config?night=' + (nightOn ? 1 : 0), { method: 'POST' }); }
+function clearLogs() { fetch('/clear', { method: 'POST' }); document.getElementById('latestSnap').style.display = 'none'; document.getElementById('noSnap').style.display = 'block'; document.getElementById('miniLogs').innerHTML = ''; }
+setInterval(async () => {
+  try {
+    const d = await (await fetch('/telemetry')).json();
+    document.getElementById('kpiFps').innerText = d.fps.toFixed(1) + ' FPS';
+    document.getElementById('kpiPeople').innerText = d.people + ' People';
+    document.getElementById('kpiAlerts').innerText = d.alerts;
+    document.getElementById('kpiStatus').innerText = d.status;
+    if (d.snap) { const img = document.getElementById('latestSnap'); img.src = d.snap + '?t=' + Date.now(); img.style.display = 'block'; document.getElementById('noSnap').style.display = 'none'; }
+    if (d.logs.length > 0) {
+      document.getElementById('miniLogs').innerHTML = d.logs.slice(0, 5).map(l => `<div class="log-item"><strong>${l.event} • ${l.zone}</strong><span>${l.time}</span></div>`).join('');
+      document.getElementById('fullLogs').innerHTML = d.logs.map(l => `<div style="padding:10px 0; border-bottom:1px solid #E5E1D8; display:flex; justify-content:space-between;"><span><strong>${l.time}</strong> — ${l.zone}</span><strong style="color:#B84A4A;">${l.event} (${l.count})</strong></div>`).join('');
+    }
+  } catch (e) {}
+}, 1000);
+</script>
+</body>
+</html>
